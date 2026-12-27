@@ -1,0 +1,31 @@
+"""Replay the submitted questions and compare exact outputs to the reviewed CSV."""
+import csv
+from engine import Assistant, BASE
+
+
+def main():
+    path = BASE / 'runs' / 'Pagewise-Harshith-Punna-25-Questions.csv'
+    with path.open(encoding='utf-8-sig', newline='') as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != 25 or len({r['Question'] for r in rows}) != 25:
+        raise ValueError('Expected 25 distinct questions')
+    app = Assistant()
+    changed = []
+    for mode in ('Dense', 'Hybrid'):
+        score = 0
+        for r in rows:
+            output = app.ask(r['Question'], hybrid=mode == 'Hybrid')
+            page = output['page']
+            if (str(page or '') != r[mode+' page'] or output['answer'] != r[mode+' answer']
+                    or (page and output['answer'] not in ' '.join(app.pages[page]))):
+                changed.append((mode, r['Case']))
+                continue
+            score += int(r[mode+' score'])
+        print(mode, 'saved passes reproduced:', score, '/', len(rows))
+    if changed:
+        raise SystemExit(f'Review changed outputs before rescoring: {changed}')
+    print('All 50 responses and citations match the reviewed sheet.')
+
+
+if __name__ == '__main__':
+    main()
