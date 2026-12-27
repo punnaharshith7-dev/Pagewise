@@ -44,6 +44,16 @@ class Assistant:
             adjust = 1.2*(.25+.75*doc.total()/self.avg)
             return sum(v*doc[w]*2.2/(doc[w]+adjust) for w,v in weights.items() if w in doc)/denom
         rank = dense + .42*np.array([lexical(doc) for doc in self.docs]) if hybrid else dense
+        query = question.lower()
+        if hybrid:
+            # Prefer passages showing the unit being requested, especially in tables.
+            unit = re.search(r'\bhow many (hours?|weeks?|days?|credits?|students?|marks?|freshers?)\b', query)
+            if unit:
+                noun = unit[1].rstrip("s").replace("fresher", "student")
+                pattern = re.compile(r'\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)[\s-]+' + noun + r's?\b', re.I)
+                for j in rank.argsort()[-30:]:
+                    if pattern.search(self.chunks[j][1]) and dense[j] >= .28:
+                        rank[j] += .32
         i = int(rank.argmax())
         page, text = self.chunks[i]
         # Extend table rows back to a nearby semester header. Finish prose at sentence boundaries.
@@ -62,10 +72,29 @@ class Assistant:
             if end==len(words) or words[end-1].endswith(('.', '?', '!')):
                 break
             end += 1
+        if hybrid:
+            # Keep short tables intact and include the continuation of comparisons.
+            if len(words) <= 140:
+                pos, end = 0, len(words)
+            elif re.search(r'\b(compare\w*|versus|both|difference\w*|differ\w*)\b', query):
+                end = min(len(words), end + 45)
+                for _ in range(20):
+                    if end == len(words) or words[end-1].endswith('.'):
+                        break
+                    end += 1
         text = ' '.join(words[pos:end])
         cover = sum(weights[w] for w in q if w in self.docs[i])/denom
-        # Fixed evidence gate for both retrievers. Similarity is not a probability.
+        # Base evidence gate. Similarity is not a probability.
         ok = bool(q and dense[i] >= .28 and (cover >= .34 or dense[i]>=.65))
+        if hybrid:
+            # Long conversational questions can dilute coverage despite a strong
+            # multi-term match. Require at least three matching content words.
+            if dense[i] >= .42 and cover >= .25 and len(q.intersection(self.docs[i])) >= 3:
+                ok = True
+            if re.search(r'\b(percentage|percent)\b', query) and not re.search(r'\d\s*(?:%|percent)', text, re.I):
+                ok = False
+            if re.search(r'\b(whatsapp|phone|mobile|telephone)\s+(?:number|no\b)', query) and not re.search(r'(?:\d[ -]?){7,}', text):
+                ok = False
         return dict(page=page if ok else None,
                     answer=text if ok else 'I could not verify this in the AICTE curriculum.',
                     similarity=round(float(dense[i]),3), coverage=round(cover,3),
