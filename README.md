@@ -4,6 +4,22 @@ Which rule applies, and where can I check it? Pagewise returns a passage from th
 
 ![Pagewise showing the industrial visit rule on page 19](preview.png)
 
+## Updated retrieval results
+
+[Full comparison and citations](runs/10-Retrieval-Checks.csv) · Run `python verify.py` in the activated environment with the app closed to repeat all 75 checks. The app uses the improved hybrid retrieval by default.
+
+| Test set | Dense A | Prior hybrid | Improved B | Mean B time | Max sampled B RSS |
+|---|---:|---:|---:|---:|---:|
+| Reworded | 18/25 | 20/25 | 25/25 | 73.86 ms | 141.69 MiB |
+| Original | 21/25 | 24/25 | 24/25 | 35.49 ms | 141.63 MiB |
+| Follow-up | 17/25 | 21/25 | 24/25 | 39.37 ms | 141.67 MiB |
+
+The updated app passed **73 of 75 automated checks** including all 15 expected refusals. Each returned passage matched the cited page in the local index. The original and reworded questions cover the same topics. These are development checks used to improve the code. Accuracy on unseen questions remains unknown. ChatGPT/Codex ran this comparison on Linux x86-64 with Python 3.12.16. Time excludes model loading and HTTP. Host load varies.
+
+The previous hybrid scores use the unadjusted checks from [the earlier version](https://github.com/punnaharshith7-dev/Pagewise/tree/a75346e33308863a1fec1d9dce9e9ce946cb4ef0). The model, source index, questions and scoring rules stayed fixed. The new search favours passages containing a requested quantity and unit, keeps short pages together and extends comparisons. For example, the Mode 4 passage now includes the next sentence with the Mode 3 figure. Percentage and phone queries require matching evidence formats.
+
+Two checks still fail. Original H06 declines a valid question about credit transfer. A second search for the re-entry rule could recover it. Follow-up E05 returns a contents page instead of the prerequisite. Ranking the section body above its contents entry could help. Numerical evidence can also describe the wrong topic, so check the cited passage before advising a student.
+
 ## Run on Windows
 
 Use 64-bit Python 3.12. Extract the folder to a writable location and double-click **START.bat**. The first launch creates a virtual environment and downloads Python packages including an 83.5 MB model wheel. The index is already built. After setup, disconnect from the internet and open http://127.0.0.1:8766 if needed. Stop with Ctrl+C. Use **MEASURE.bat** to regenerate the CSVs. Installation time depends on the connection. No GPU, API keys, PDF download or model server required.
@@ -32,7 +48,7 @@ The model wheel supplies files only. The app reads the tokenizer and SafeTensors
 
 1. **build.py** extracts the [public AICTE 2022 curriculum](https://www.aicte.gov.in/sites/default/files/Updated-AICTE%20-%20UG%20CSE.pdf) with Poppler. Chunks are 82 words at most, stride 43, never crossing a page. The 1,016 passages and normalized 384-dimensional vectors are cached. Tiny, blank or title-only pages may yield no passage. To rebuild, install Poppler, download the linked edition and run `python build.py curriculum.pdf`. The file hash must match. This step is optional.
 2. **encoder.py** implements six bidirectional Transformer layers from [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) with NumPy and tanh GELU. The encoder uses about 22.7 million parameters, mean pooling and L2 normalization. It is an open-source encoder language model for extractive QA. It does not generate prose. Weight source [PyPI repackaging](https://pypi.org/project/gt-all-minilm-l6-v2/0.1.0/). Upstream model license [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
-3. **engine.py** scores each passage by cosine similarity. Method B adds 0.42 times a BM25-style score normalized by query IDF. Exact tokens can rescue short terms. Reject if similarity is below 0.28, or if weighted term coverage is below 0.34 and similarity is below 0.65. These are development heuristics. A refusal does not prove that a rule is absent.
+3. **engine.py** scores each passage by cosine similarity. Method B adds 0.42 times a BM25-style score normalized by query IDF. Exact tokens can rescue short terms. The base rule requires similarity of at least 0.28 and either coverage of 0.34 or similarity of 0.65. Hybrid retrieval also accepts three matching terms with similarity of at least 0.42 and coverage of 0.25, subject to the format checks above. These are development heuristics. A refusal does not prove that a rule is absent.
 4. Extend the top window to catch nearby semester headings and sentence endings. The UI highlights a sentence by token overlap only. Read the complete excerpt for exceptions. Tables are flattened. This version cannot synthesize distant passages.
 5. **app.py** serves only the interface and the local inference route on loopback. No analytics, question log or external UI libraries. The single-user demo has no identity or access management. Do not index confidential records on shared machines.
 
@@ -48,11 +64,15 @@ In the activated environment, run `python -m unittest -v`, `python benchmark.py`
 
 Harshith Punna · Hyderabad. ChatGPT/Codex assisted with implementation, test drafting, evaluation, research and demo materials. See the submission note for scope. The model, AICTE source text and NIRF data retain their respective owners’ rights. This independent prototype has no official connection to AICTE or the universities.
 
-## Second evaluation
+## Earlier results before the retrieval update
+
+The following reports describe the previous code. Rerunning their scripts uses the current engine.
+
+### Second evaluation
 
 [25 fresh questions, full answers and failure analysis](followup/README.md) · The unchanged hybrid search passed 21/25 automated checks and 22/25 after checking an alternate valid citation. Two missing-answer cases still returned related passages. See the separate results for the trade-off between finding more answers and declining appropriately.
 
-## Does wording change the result?
+### Does wording change the result?
 
 The [comparison sheet](runs/09-Reworded-Questions.csv) pairs each original question with a student-style variant and keeps the same scoring checks. This tests the same 25 topics again. It does not measure performance on unseen topics.
 
@@ -77,3 +97,4 @@ Three fixes to test first
 3. **E06.** The search found UHV-II instead of the UHV-I induction hours. Keep module numbers in the match and require the requested unit.
 
 After setup, stop the app and run `python rephrase.py` in the activated environment. This replaces only the comparison CSV. Scores use the same page, text and refusal checks described above. The script reads the original scores from `runs/Evaluation.csv`. ChatGPT/Codex drafted these variants and ran the comparison on Linux x86-64 with Python 3.12.16.
+
