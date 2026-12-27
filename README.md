@@ -1,34 +1,36 @@
 # Pagewise · A local curriculum assistant
 
-Which rule applies, and where can I check it? Pagewise returns a passage from the 214-page AICTE 2022 CSE model curriculum and its PDF page. The **Read full page** button expands the local, whitespace-normalized text. A college can adopt different rules. Check the local handbook before advising a student.
+Which rule applies, and where can I check it? Pagewise returns one or more passages from the 214-page AICTE 2022 CSE model curriculum and its PDF page. The **Read source text** button expands the local, whitespace-normalized text. A college can adopt different rules. Check the local handbook before advising a student.
 
 ![Pagewise showing the industrial visit rule on page 19](preview.png)
 
 ## Submission evaluation · 25 questions
 
-[Open the 25-question evaluation](runs/Pagewise-Harshith-Punna-25-Questions.csv). Harshith Punna supplied this set. The sheet includes the question text, expected answers, page references, both responses, measurements and scoring notes. ChatGPT/Codex ran both methods on Linux and reviewed the answers. The model, index and questions were held fixed while the retrieval method changed.
+[Questions, references, scores and full excerpts](runs/Pagewise-Harshith-Punna-25-Questions.csv) · [Previous run](https://github.com/punnaharshith7-dev/Pagewise/tree/7631e3d37ca99f05b722dcdb4969eada504e7e39)
 
-| Measure | Dense | Hybrid |
-|---|---:|---:|
-| Full answers or correct refusals | 10/25 (40%) | 13/25 (52%) |
-| Easy | 5/10 | 5/10 |
-| Hard | 1/10 | 4/10 |
-| Correct refusals | 4/5 | 4/5 |
-| Incomplete or incorrect excerpts | 9/25 | 8/25 |
-| Mean warm response | 112.54 ms | 43.31 ms |
-| Highest sampled RSS | 140.71 MiB | 140.80 MiB |
+Harshith Punna supplied the questions. ChatGPT/Codex ran Pagewise on Linux and reviewed the excerpts against the original answer key. After inspecting the failures, we changed retrieval and kept all questions, expected answers and grading rules fixed. **24/25 (96%) is a development result on these particular questions.** Test on new questions before estimating performance in use.
 
-A full answer earns one point. An incomplete answer earns zero. Missing information requires a refusal. Both methods returned a related passage on one of five absent questions. Neither invented a password. The timing is from one run per method on a shared machine, so the difference may vary.
+| Measure | Dense | Prior hybrid | Updated hybrid |
+|---|---:|---:|---:|
+| Full answers or correct refusals | 10/25 | 13/25 | 24/25 |
+| Easy | 5/10 | 5/10 | 10/10 |
+| Hard | 1/10 | 4/10 | 9/10 |
+| Correct refusals | 4/5 | 4/5 | 5/5 |
+| Incomplete or incorrect excerpts | 9/25 | 8/25 | 1/25 |
+| Mean warm response | 56.50 ms | 43.31 ms | 28.66 ms |
+| Highest sampled RSS | 140.78 MiB | 140.80 MiB | 140.86 MiB |
 
-### Three failures to fix
+The two outer columns are new measurements. The middle column comes from the earlier run. Each method had one warm-up in a separate process. Host load varies. An answer requires full evidence for one point. Partial evidence earns zero. Questions outside the document require a refusal. No generated facts were observed. Q20 returned an incomplete passage on machine learning because a comparable standalone AI syllabus could not be established. That case still counts as a miss.
 
-1. **Q23 · Wi-Fi password.** The returned lab exercise measures signal strength. Decline credential requests before retrieval.
-2. **Q17 · Networks versus Operating Systems.** A specialization page named both subjects without comparing them. Retrieve each course separately and cite pages 129 and 141.
-3. **Q13 · Credit distribution.** A heading displaced the category table. Require a passage with category names and numeric values, then check that the credits sum to the degree total.
+### What changed
 
-Q20 assumes a standalone AI syllabus that the indexed text does not clearly supply. It stays in the denominator as a miss. Review the premise before reusing it.
+1. **Q17 · Comparing subjects.** The earlier result named both subjects without describing them. Pagewise now indexes course headings and presents separate excerpts for Computer Networks and Operating Systems with citations to pages 141 and 129.
+2. **Q13 · Credit breakdown.** A heading alone used to outrank the table. Section search now retrieves the category rows and the total on page 15. Check that the seven credit-bearing categories add up to 163.
+3. **Q23 · Wi-Fi password.** Pagewise previously showed a signal measurement exercise. It now declines credential requests before searching.
 
-After setup, run `python check_submission.py` to check whether the current app reproduces all 50 stored excerpts and page citations. The script uses the saved review scores only for matching outputs. It leaves the evidence file intact.
+The section rules depend on this curriculum's formatting. They can miss other wording or choose an unrelated section. A separate subject heading does not guarantee an answer. For incomplete comparisons, check whether both courses have their own syllabi before combining evidence.
+
+Run `python check_submission.py` after setup. It checks all 50 outputs and citations against the reviewed CSV and reports how many saved passes were reproduced. A changed excerpt requires fresh review. The app never reads the answer key.
 
 ## Separate development results · 75 checks
 
@@ -36,9 +38,9 @@ After setup, run `python check_submission.py` to check whether the current app r
 
 | Test set | Dense A | Prior hybrid | Improved B | Mean B time | Max sampled B RSS |
 |---|---:|---:|---:|---:|---:|
-| Reworded | 18/25 | 20/25 | 25/25 | 73.86 ms | 141.69 MiB |
-| Original | 21/25 | 24/25 | 24/25 | 35.49 ms | 141.63 MiB |
-| Follow-up | 17/25 | 21/25 | 24/25 | 39.37 ms | 141.67 MiB |
+| Reworded | 18/25 | 20/25 | 25/25 | 71.42 ms | 142.22 MiB |
+| Original | 21/25 | 24/25 | 24/25 | 75.34 ms | 141.72 MiB |
+| Follow-up | 17/25 | 21/25 | 24/25 | 54.14 ms | 142.01 MiB |
 
 The updated app passed **73 of 75 automated checks** including all 15 expected refusals. Each returned passage matched the cited page in the local index. The original and reworded questions cover the same topics. These are development checks used to improve the code. Accuracy on unseen questions remains unknown. ChatGPT/Codex ran this comparison on Linux x86-64 with Python 3.12.16. Time excludes model loading and HTTP. Host load varies.
 
@@ -74,7 +76,7 @@ The model wheel supplies files only. The app reads the tokenizer and SafeTensors
 
 1. **build.py** extracts the [public AICTE 2022 curriculum](https://www.aicte.gov.in/sites/default/files/Updated-AICTE%20-%20UG%20CSE.pdf) with Poppler. Chunks are 82 words at most, stride 43, never crossing a page. The 1,016 passages and normalized 384-dimensional vectors are cached. Tiny, blank or title-only pages may yield no passage. To rebuild, install Poppler, download the linked edition and run `python build.py curriculum.pdf`. The file hash must match. This step is optional.
 2. **encoder.py** implements six bidirectional Transformer layers from [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) with NumPy and tanh GELU. The encoder uses about 22.7 million parameters, mean pooling and L2 normalization. It is an open-source encoder language model for extractive QA. It does not generate prose. Weight source [PyPI repackaging](https://pypi.org/project/gt-all-minilm-l6-v2/0.1.0/). Upstream model license [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
-3. **engine.py** scores each passage by cosine similarity. Method B adds 0.42 times a BM25-style score normalized by query IDF. Exact tokens can rescue short terms. The base rule requires similarity of at least 0.28 and either coverage of 0.34 or similarity of 0.65. Hybrid retrieval also accepts three matching terms with similarity of at least 0.42 and coverage of 0.25, subject to the format checks above. These are development heuristics. A refusal does not prove that a rule is absent.
+3. **engine.py** first checks for credential requests and searches identified course sections, semester tables, bibliographies and other structured entries for matching hybrid queries. If no rule applies, it scores each passage by cosine similarity. Method B adds 0.42 times a BM25-style score normalized by query IDF. Exact tokens can rescue short terms. The base rule requires similarity of at least 0.28 and either coverage of 0.34 or similarity of 0.65. Hybrid retrieval also accepts three matching terms with similarity of at least 0.42 and coverage of 0.25, subject to the format checks above. These are development heuristics. A refusal does not prove that a rule is absent.
 4. Extend the top window to catch nearby semester headings and sentence endings. The UI highlights a sentence by token overlap only. Read the complete excerpt for exceptions. Tables are flattened. This version cannot synthesize distant passages.
 5. **app.py** serves only the interface and the local inference route on loopback. No analytics, question log or external UI libraries. The single-user demo has no identity or access management. Do not index confidential records on shared machines.
 
