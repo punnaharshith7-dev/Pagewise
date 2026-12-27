@@ -4,7 +4,33 @@ Which rule applies, and where can I check it? Pagewise returns a passage from th
 
 ![Pagewise showing the industrial visit rule on page 19](preview.png)
 
-## Updated retrieval results
+## Submission evaluation · 25 questions
+
+[Open the 25-question evaluation](runs/Pagewise-Harshith-Punna-25-Questions.csv). Harshith Punna supplied this set. The sheet includes the question text, expected answers, page references, both responses, measurements and scoring notes. ChatGPT/Codex ran both methods on Linux and reviewed the answers. The model, index and questions were held fixed while the retrieval method changed.
+
+| Measure | Dense | Hybrid |
+|---|---:|---:|
+| Full answers or correct refusals | 10/25 (40%) | 13/25 (52%) |
+| Easy | 5/10 | 5/10 |
+| Hard | 1/10 | 4/10 |
+| Correct refusals | 4/5 | 4/5 |
+| Incomplete or incorrect excerpts | 9/25 | 8/25 |
+| Mean warm response | 112.54 ms | 43.31 ms |
+| Highest sampled RSS | 140.71 MiB | 140.80 MiB |
+
+A full answer earns one point. An incomplete answer earns zero. Missing information requires a refusal. Both methods returned a related passage on one of five absent questions. Neither invented a password. The timing is from one run per method on a shared machine, so the difference may vary.
+
+### Three failures to fix
+
+1. **Q23 · Wi-Fi password.** The returned lab exercise measures signal strength. Decline credential requests before retrieval.
+2. **Q17 · Networks versus Operating Systems.** A specialization page named both subjects without comparing them. Retrieve each course separately and cite pages 129 and 141.
+3. **Q13 · Credit distribution.** A heading displaced the category table. Require a passage with category names and numeric values, then check that the credits sum to the degree total.
+
+Q20 assumes a standalone AI syllabus that the indexed text does not clearly supply. It stays in the denominator as a miss. Review the premise before reusing it.
+
+After setup, run `python check_submission.py` to check whether the current app reproduces all 50 stored excerpts and page citations. The script uses the saved review scores only for matching outputs. It leaves the evidence file intact.
+
+## Separate development results · 75 checks
 
 [Full comparison and citations](runs/10-Retrieval-Checks.csv) · Run `python verify.py` in the activated environment with the app closed to repeat all 75 checks. The app uses the improved hybrid retrieval by default.
 
@@ -66,7 +92,7 @@ In the activated environment, run `python -m unittest -v`, `python benchmark.py`
 
 I spent about two hours reviewing the code and results, testing Pagewise on my laptop and writing my own questions. The scores reported here come from the separate Linux benchmark.
 
-ChatGPT/Codex helped with implementation, research and demo materials, drafted the published benchmark questions and ran the evaluation.
+I used ChatGPT for transcription. ChatGPT/Codex helped with implementation, research and demo materials, drafted the earlier development sets and ran the Linux evaluations.
 
 The model, AICTE source text and NIRF data retain their respective owners’ rights. This independent prototype has no official connection to AICTE or the universities.
 
@@ -103,4 +129,3 @@ Three fixes to test first
 3. **E06.** The search found UHV-II instead of the UHV-I induction hours. Keep module numbers in the match and require the requested unit.
 
 After setup, stop the app and run `python rephrase.py` in the activated environment. This replaces only the comparison CSV. Scores use the same page, text and refusal checks described above. The script reads the original scores from `runs/Evaluation.csv`. ChatGPT/Codex drafted these variants and ran the comparison on Linux x86-64 with Python 3.12.16.
-
