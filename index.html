@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Pagewise · AICTE CSE</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+#context,#answer,article,section{overflow-wrap:anywhere;min-width:0}
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#123b36;font:16px Arial,sans-serif}header,nav,.row,form{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{padding:22px 6%;border-bottom:1px solid #d6dbd2}b{font-size:24px;letter-spacing:-1px}b i{display:inline-block;background:#134a40;color:#c7f58e;padding:4px 10px;border-radius:9px;margin-right:7px;font-style:normal}
 small, label{font:bold 12px monospace;letter-spacing:1.4px;text-transform:uppercase}.badge{color:#1d6944;background:#ddf1d9;padding:9px 14px;border-radius:20px}
@@ -19,7 +20,7 @@ footer{margin:17px 2px;color:#50675c;font:14px/1.45 Arial}
 <main><section><label for="q">Curriculum search &nbsp; / &nbsp; AICTE 2022</label><h1>Ask the curriculum.</h1>
 <form><input id="q" maxlength="320" required placeholder="Ask a question about the CSE degree…" autocomplete="off"><button id="ask">Ask ↗</button></form>
 <nav></nav><article aria-live="polite"><div class="row"><small id="page" class="tag">Start here</small><span id="meta"></span></div>
-<p id="answer">Select a question above or type your own. Each result quotes the curriculum and links to the surrounding text.</p><button hidden id="more">Read full page ↓</button><p hidden id="context"></p>
+<p id="answer">Select a question above or type your own. Each result quotes the curriculum and links to the surrounding text.</p><button hidden id="more">Read source text ↓</button><p hidden id="context"></p>
 <div id="note">For campus-specific rules, check the regulations issued by your university.</div></article>
 <footer>Model curriculum only. Page numbers follow the PDF viewer. Table columns may appear as plain text.</footer></section>
 <aside><small>Source document</small><h2>Computer Science and Engineering</h2><p>AICTE model curriculum for the undergraduate degree, 2022 edition</p><hr><div class="row">PDF pages <strong>214</strong></div><div class="row">Passages <strong>1,016</strong></div><div class="row">Model <strong>MiniLM L6 v2</strong></div><hr><small>Privacy</small><p>Search runs on this computer. The app keeps no question history and sends no requests to cloud models.</p></aside></main>
@@ -27,7 +28,7 @@ footer{margin:17px 2px;color:#50675c;font:14px/1.45 Arial}
 const $=id=>document.getElementById(id);
 const samples=[['Industrial visits','How frequently must each branch arrange an industrial visit?'],['Mentor groups','How do faculty mentor and senior student buddy group sizes differ after SIP?'],['Online credits','What is the proposed credit limit for Mode 4 online courses alone?'],['Hostel deposit','How much is the hostel security deposit in rupees?']];
 for(const [label,q] of samples){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!$('ask').disabled){$('q').value=q;document.querySelector('form').requestSubmit()}};document.querySelector('nav').append(b)}
-$('more').onclick=()=>{const open=$('context').hidden;$('context').hidden=!open;$('more').textContent=open?'Close page ↑':'Read full page ↓'};
+$('more').onclick=()=>{const open=$('context').hidden;$('context').hidden=!open;$('more').textContent=open?'Close page ↑':'Read source text ↓'};
 document.querySelector('form').onsubmit=async e=>{
 e.preventDefault();let q=$('q').value.trim();if(!q||$('ask').disabled)return;
 $('ask').disabled=true;$('q').readOnly=true;$('page').textContent='Searching locally…';$('meta').textContent='';$('more').hidden=$('context').hidden=true;$('answer').textContent='';$('note').textContent='';
@@ -43,7 +44,24 @@ const best=scores.indexOf(Math.max(...scores));$('answer').replaceChildren();
 sentences.forEach((t,i)=>{const el=document.createElement(i===best&&t.length<400?'mark':'span');el.textContent=t+' ';$('answer').append(el)});
 }$('more').hidden=!a.page;
 $('note').textContent=a.page?'':'Try asking about a course or credit rule. For local fees and deadlines, consult the campus office.';
-if(a.page){const parts=a.context.split(a.answer);const mark=document.createElement('mark');mark.textContent=a.answer;$('context').replaceChildren(parts[0],mark,parts[1]||'');}
+if(a.page){
+ const sources=a.sources||[a];
+ $('context').replaceChildren();
+ if(a.sources){
+   $('answer').replaceChildren();
+   $('page').textContent='PDF pages '+sources.map(s=>s.page).join(', ');
+ }
+ for(const s of sources){
+   const label=document.createElement('strong');
+   label.textContent='PDF page '+s.page;
+   label.style.cssText='display:block;margin:12px 0 4px';
+   if(a.sources) $('answer').append(label.cloneNode(true),document.createTextNode(s.answer));
+   const pos=s.context.indexOf(s.answer);
+   const mark=document.createElement('mark');
+   mark.textContent=s.answer;
+   $('context').append(label,s.context.slice(0,pos),mark,s.context.slice(pos+s.answer.length));
+ }
+}
 }catch{$('page').textContent='Unavailable';$('answer').textContent='Check that the local Python server is running and try again.'}
 finally{$('ask').disabled=false;$('q').readOnly=false}};
 </script></html>
