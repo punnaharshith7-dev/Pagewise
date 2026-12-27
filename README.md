@@ -51,3 +51,29 @@ Harshith Punna · Hyderabad. ChatGPT/Codex assisted with implementation, test dr
 ## Second evaluation
 
 [25 fresh questions, full answers and failure analysis](followup/README.md) · The unchanged hybrid search passed 21/25 automated checks and 22/25 after checking an alternate valid citation. Two missing-answer cases still returned related passages. See the separate results for the trade-off between finding more answers and declining appropriately.
+
+## Does wording change the result?
+
+The [comparison sheet](runs/09-Reworded-Questions.csv) pairs each original question with a student-style variant and keeps the same scoring checks. This tests the same 25 topics again. It does not measure performance on unseen topics.
+
+| Linux reference run | Dense | Hybrid |
+|---|---:|---:|
+| Original wording | 21/25 | 24/25 |
+| Revised wording | 18/25 (72%) | 20/25 (80%) |
+| Easy | 8/10 | 8/10 |
+| Hard | 5/10 | 7/10 |
+| Correct refusals | 5/5 | 5/5 |
+| Incomplete or off-topic excerpts | 6/25 | 4/25 |
+| Answerable question declined | 1/20 | 1/20 |
+| Mean warm response | 33.66 ms | 55.30 ms |
+| Highest sampled process RSS | 151.46 MiB | 151.45 MiB |
+
+Hybrid search recovered two hard answers on the revised wording. It found both assessment weights and the advice for affiliated colleges. Both methods returned 19 passages. All 38 were present in their cited page text, yet several missed the requested fact. Each hybrid answer also matched the response from the running app.
+
+Three fixes to test first
+
+1. **H09.** The excerpt gave the Mode 4 figure and cut off just before Mode 3. Fetch the next sentence when a comparison contains only one side.
+2. **E02.** A company chairman appeared in the returned committee list. Preserve the table heading and first row so the reader can identify the committee chair.
+3. **E06.** The search found UHV-II instead of the UHV-I induction hours. Keep module numbers in the match and require the requested unit.
+
+After setup, stop the app and run `python rephrase.py` in the activated environment. This replaces only the comparison CSV. Scores use the same page, text and refusal checks described above. The script reads the original scores from `runs/Evaluation.csv`. ChatGPT/Codex drafted these variants and ran the comparison on Linux x86-64 with Python 3.12.16.
