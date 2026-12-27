@@ -43,6 +43,8 @@ class Handler(BaseHTTPRequestHandler):
             answer=bot.ask(question)
         if answer['page']:
             answer['context']=' '.join(bot.pages[answer['page']])
+            for item in answer.get('sources', []):
+                item['context'] = ' '.join(bot.pages[item['page']])
         self.send(json.dumps(answer).encode(),'application/json')
 
 
