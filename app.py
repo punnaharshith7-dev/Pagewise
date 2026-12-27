@@ -1,5 +1,6 @@
 """Single-user local server. Only fixed routes are available."""
-from engine import Assistant, BASE
+from engine import BASE
+from local_slm import LocalAssistant
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json, sys, threading, webbrowser
 
@@ -40,14 +41,14 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError,KeyError,ValueError):
             return self.send_error(400)
         with lock:
-            answer=bot.ask(question)
+            answer=bot.ask(question, generate='--extractive' not in sys.argv)
         if answer['page']:
             answer['context']=' '.join(bot.pages[answer['page']])
         self.send(json.dumps(answer).encode(),'application/json')
 
 
 if __name__=='__main__':
-    bot=Assistant()
+    bot=LocalAssistant()
     server=ThreadingHTTPServer(('127.0.0.1',8766),Handler)
     print('Pagewise is ready at http://'+HOST+'   |   Ctrl+C to stop',flush=True)
     if '--no-browser' not in sys.argv:
