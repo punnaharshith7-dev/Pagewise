@@ -62,7 +62,13 @@ In the activated environment, run `python -m unittest -v`, `python benchmark.py`
 
 ## Credits and scope
 
-Harshith Punna · Hyderabad. ChatGPT/Codex assisted with implementation, test drafting, evaluation, research and demo materials. See the submission note for scope. The model, AICTE source text and NIRF data retain their respective owners’ rights. This independent prototype has no official connection to AICTE or the universities.
+**Harshith Punna · Hyderabad**
+
+I spent about two hours reviewing the code and results, testing Pagewise on my laptop and writing my own questions. The scores reported here come from the separate Linux benchmark.
+
+ChatGPT/Codex helped with implementation, research and demo materials, drafted the published benchmark questions and ran the evaluation.
+
+The model, AICTE source text and NIRF data retain their respective owners’ rights. This independent prototype has no official connection to AICTE or the universities.
 
 ## Earlier results before the retrieval update
 
