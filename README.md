@@ -47,3 +47,7 @@ In the activated environment, run `python -m unittest -v`, `python benchmark.py`
 ## Credits and scope
 
 Harshith Punna · Hyderabad. ChatGPT/Codex assisted with implementation, test drafting, evaluation, research and demo materials. See the submission note for scope. The model, AICTE source text and NIRF data retain their respective owners’ rights. This independent prototype has no official connection to AICTE or the universities.
+
+## Second evaluation
+
+[25 fresh questions, full answers and failure analysis](followup/README.md) · The unchanged hybrid search passed 21/25 automated checks and 22/25 after checking an alternate valid citation. Two missing-answer cases still returned related passages. See the separate results for the trade-off between finding more answers and declining appropriately.
