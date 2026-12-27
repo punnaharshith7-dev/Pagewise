@@ -25,9 +25,12 @@ def verify():
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         project = Path(tmp)
-        for name in ('encoder.py','engine.py','index.html','app.py','benchmark.py','score.py','universities.csv'):
+        for name in ('encoder.py','engine.py','index.html','app.py','local_slm.py','benchmark.py','score.py','universities.csv'):
             shutil.copyfile(ROOT/name, project/name)
         shutil.copytree(ROOT/'index', project/'index')
+        # Historical benchmark must use the original extractive application.
+        app = project/'app.py'
+        app.write_text(app.read_text(encoding='utf-8').replace("generate='--extractive' not in sys.argv", 'generate=False'), encoding='utf-8')
         folder = project/'followup'
         folder.mkdir()
         shutil.copyfile(ROOT/'followup/run.py', folder/'run.py')
