@@ -15,9 +15,12 @@ def main():
         score = 0
         for r in rows:
             output = app.ask(r['Question'], hybrid=mode == 'Hybrid')
-            page = output['page']
-            if (str(page or '') != r[mode+' page'] or output['answer'] != r[mode+' answer']
-                    or (page and output['answer'] not in ' '.join(app.pages[page]))):
+            sources = output.get('sources', [output])
+            pages = ' | '.join(str(x['page'] or '') for x in sources)
+            excerpts = '\n\n'.join(x['answer'] for x in sources)
+            cited = all(not x['page'] or x['answer'] in ' '.join(app.pages[x['page']])
+                        for x in sources)
+            if pages != r[mode+' page'] or excerpts != r[mode+' answer'] or not cited:
                 changed.append((mode, r['Case']))
                 continue
             score += int(r[mode+' score'])
