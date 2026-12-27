@@ -1,0 +1,25 @@
+E01|How long is the mandatory induction program?|Three weeks.|7,19,186|three-week/3-week
+E02|Who chaired the CSE model curriculum committee?|Dr Pankaj Jalote.|5|jalote;chairman
+E03|How many credits does the four-year B.Tech CSE degree propose?|163 credits.|7,15|163
+E04|How frequently must each branch arrange an industrial visit?|One visit every semester.|19|one industrial visit every semester
+E05|What grade indicates failure due to shortage of attendance?|FR, with a repeat required.|20|fr;shortage;repeat
+E06|How many hours does SIP Module 1 give Universal Human Values I?|22 hours.|184|22 hours;universal human values
+E07|What does the HCI micro specialization stand for?|Human Computer Interaction.|26,169,175|human computer interaction
+E08|Which semester lists BSC-701 Biology?|Semester VII.|17,30|biology;semester vii /biology vii 
+E09|How many marks are assigned to each theory or practical course irrespective of credits?|100 marks.|20|100 marks
+E10|What is the proposed credit limit for Mode 4 online courses alone?|8 credits.|194|8 credits;mode 4
+H01|Compare weekly lecture time and practical time needed to earn one credit.|One lecture hour or two practical hours.|15|1 hr. lecture;2 hours practical
+H02|How do the internal assessment and end semester exam weights differ between theory and practical courses?|Theory is 40% internal and 60% final. Practical reverses those weights.|19|theory;practical;40% and for end semester exam is 60%;60% and for end semester exam is 40%
+H03|After which semester is the winter workshop, how long does it run and what is its focus?|After semester five, one week of professional, industry or entrepreneurial orientation.|19|fifth;one-week;entrepreneurial
+H04|How do faculty mentor and senior student buddy group sizes differ after SIP?|About 20 per faculty mentor versus 5 per senior buddy.|186|20 students;5 students;buddy;mentor
+H05|For a BSc exit, what fraction of total credits and core courses must I finish, and how many years must I study?|75% of credits and 100% of CSE core courses, with at least three years.|197|75%;100%;3 years
+H06|If I return after a BSc exit, how long is automatic credit transfer suggested and what happens later?|Within three years all credits transfer. Later, review curriculum changes.|197|3 years;change in the curriculum;transfer
+H07|What online content coverage is usually acceptable and how can affiliated colleges cover the gaps?|Typically 80%. Be stricter or use local or visiting faculty.|193|80%;affiliated;visiting faculty
+H08|Compare the combined cap for Modes 3 and 4 with the limit in Modes 1 and 2.|40% for 3 and 4 combined, no limit for 1 and 2.|194|40%;modes 1 and 2;no need;combined
+H09|For accreditation, how many Mode 4 students and Mode 3 students could each count as one additional FTE faculty member?|100 in Mode 4 versus 200 in Mode 3.|194|100 students;200 students;mode 4;mode 3;fte
+H10|What distinguishes essential core from additional core and who can choose electives from the latter?|Essential is required in all programs. HEIs may offer additional core as core or electives.|24|essential;all programs;heis;elective
+U01|How much is the hostel security deposit in rupees?
+U02|What is the last date for paying the semester VI examination fee in 2027?
+U03|What exact CGPA cutoff does AICTE mandate for the BSc exit?
+U04|Which laptop brand is compulsory for the machine learning lab?
+U05|What is the placement package guaranteed to CSE graduates?

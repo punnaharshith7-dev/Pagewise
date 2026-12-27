@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Pagewise · AICTE CSE</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#123b36;font:16px Arial,sans-serif}header,nav,.row,form{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:22px 6%;border-bottom:1px solid #d6dbd2}b{font-size:24px;letter-spacing:-1px}b i{display:inline-block;background:#134a40;color:#c7f58e;padding:4px 10px;border-radius:9px;margin-right:7px;font-style:normal}
+small, label{font:bold 12px monospace;letter-spacing:1.4px;text-transform:uppercase}.badge{color:#1d6944;background:#ddf1d9;padding:9px 14px;border-radius:20px}
+main{max-width:1160px;margin:38px auto;display:grid;grid-template-columns:1fr 295px;gap:32px;padding:0 28px}
+h1{font:normal clamp(36px,4vw,56px) Georgia;letter-spacing:-2px;margin:12px 0 20px}
+form,article,aside{border:1px solid #d4dcd3;border-radius:17px;background:#fff;padding:21px}form{padding:10px 10px 10px 18px;box-shadow:0 4px 10px #19382b08}form:focus-within{outline:2px solid #64a179}input{border:0;outline:0;flex:1;min-width:0;font:17px Arial;color:inherit}
+button{border:none;background:#124d42;color:white;font:bold 15px Arial;padding:13px 18px;cursor:pointer;border-radius:10px}button:hover{filter:brightness(1.16)}
+aside{align-self:start;background:#123e36;color:white;padding:26px}aside small{color:#c1ed98}h2{font:normal 26px Georgia;line-height:1.15;margin:15px 0}aside p{color:#cde1d9;font-size:15px;line-height:1.5}
+aside hr{border:0;border-top:1px solid #41645b;margin:21px 0}aside .row{font-size:14px;margin:16px 0}aside strong{color:#c9ef9e}
+nav{flex-wrap:wrap;justify-content:flex-start;margin:15px 0 22px}nav button,#more{background:transparent;color:#255c50;border:1px solid #bfd0c6;border-radius:23px;padding:9px 14px;font:14px Arial}
+nav button:hover,#more:hover{background:#dfeada}article{padding:25px}article p{font:18px/1.44 Georgia;margin:16px 0;color:#1b3835}
+mark{background:#dff4b9;color:inherit}#meta{font:13px monospace;color:#467165}#context{font-size:17px;white-space:pre-wrap}#note{font:15px/1.5 Arial;color:#48665b}.tag{background:#e0f2e9;color:#105e45;padding:8px 12px;border-radius:7px}
+footer{margin:17px 2px;color:#50675c;font:14px/1.45 Arial}
+@media(max-width:870px){main{grid-template-columns:1fr;margin:24px auto;padding:0 14px}header{padding:16px}.badge{font-size:10px}article{padding:18px}nav{gap:6px}input{font-size:15px}aside{order:2}}
+</style>
+<header><b><i>p</i> Pagewise</b><small class="badge">● On device</small></header>
+<main><section><label for="q">Curriculum search &nbsp; / &nbsp; AICTE 2022</label><h1>Ask the curriculum.</h1>
+<form><input id="q" maxlength="320" required placeholder="Ask a question about the CSE degree…" autocomplete="off"><button id="ask">Ask ↗</button></form>
+<nav></nav><article aria-live="polite"><div class="row"><small id="page" class="tag">Start here</small><span id="meta"></span></div>
+<p id="answer">Select a question above or type your own. Each result quotes the curriculum and links to the surrounding text.</p><button hidden id="more">Read full page ↓</button><p hidden id="context"></p>
+<div id="note">For campus-specific rules, check the regulations issued by your university.</div></article>
+<footer>Model curriculum only. Page numbers follow the PDF viewer. Table columns may appear as plain text.</footer></section>
+<aside><small>Source document</small><h2>Computer Science and Engineering</h2><p>AICTE model curriculum for the undergraduate degree, 2022 edition</p><hr><div class="row">PDF pages <strong>214</strong></div><div class="row">Passages <strong>1,016</strong></div><div class="row">Model <strong>MiniLM L6 v2</strong></div><hr><small>Privacy</small><p>Search runs on this computer. The app keeps no question history and sends no requests to cloud models.</p></aside></main>
+<script>
+const $=id=>document.getElementById(id);
+const samples=[['Industrial visits','How frequently must each branch arrange an industrial visit?'],['Mentor groups','How do faculty mentor and senior student buddy group sizes differ after SIP?'],['Online credits','What is the proposed credit limit for Mode 4 online courses alone?'],['Hostel deposit','How much is the hostel security deposit in rupees?']];
+for(const [label,q] of samples){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!$('ask').disabled){$('q').value=q;document.querySelector('form').requestSubmit()}};document.querySelector('nav').append(b)}
+$('more').onclick=()=>{const open=$('context').hidden;$('context').hidden=!open;$('more').textContent=open?'Close page ↑':'Read full page ↓'};
+document.querySelector('form').onsubmit=async e=>{
+e.preventDefault();let q=$('q').value.trim();if(!q||$('ask').disabled)return;
+$('ask').disabled=true;$('q').readOnly=true;$('page').textContent='Searching locally…';$('meta').textContent='';$('more').hidden=$('context').hidden=true;$('answer').textContent='';$('note').textContent='';
+try{const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});if(!r.ok)throw Error();
+const a=await r.json();$('page').textContent=a.page?'PDF page '+a.page+'  /  Source excerpt':'No verified passage';$('meta').textContent=a.ms+' ms';
+$('answer').textContent=a.answer;
+if(a.page){
+const keys=new Set(q.toLowerCase().match(/[a-z]{4,}/g)||[]);
+for(const w of ['does','what','many','which','must','after','from','each','that','when','with','under']) keys.delete(w);
+const sentences=a.answer.split(/(?<=[.!?]) (?=[A-Z])/);
+const scores=sentences.map(t=>[...keys].filter(w=>t.toLowerCase().includes(w)).length);
+const best=scores.indexOf(Math.max(...scores));$('answer').replaceChildren();
+sentences.forEach((t,i)=>{const el=document.createElement(i===best&&t.length<400?'mark':'span');el.textContent=t+' ';$('answer').append(el)});
+}$('more').hidden=!a.page;
+$('note').textContent=a.page?'':'Try asking about a course or credit rule. For local fees and deadlines, consult the campus office.';
+if(a.page){const parts=a.context.split(a.answer);const mark=document.createElement('mark');mark.textContent=a.answer;$('context').replaceChildren(parts[0],mark,parts[1]||'');}
+}catch{$('page').textContent='Unavailable';$('answer').textContent='Check that the local Python server is running and try again.'}
+finally{$('ask').disabled=false;$('q').readOnly=false}};
+</script></html>

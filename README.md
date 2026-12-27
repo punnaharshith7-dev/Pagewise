@@ -1,1 +1,49 @@
-# Pagewise
+# Pagewise · A local curriculum assistant
+
+Which rule applies, and where can I check it? Pagewise returns a passage from the 214-page AICTE 2022 CSE model curriculum and its PDF page. The **Read full page** button expands the local, whitespace-normalized text. A college can adopt different rules. Check the local handbook before advising a student.
+
+![Pagewise showing the industrial visit rule on page 19](preview.png)
+
+## Run on Windows
+
+Use 64-bit Python 3.12. Extract the folder to a writable location and double-click **START.bat**. The first launch creates a virtual environment and downloads Python packages including an 83.5 MB model wheel. The index is already built. After setup, disconnect from the internet and open http://127.0.0.1:8766 if needed. Stop with Ctrl+C. Use **MEASURE.bat** to regenerate the CSVs. Installation time depends on the connection. No GPU, API keys, PDF download or model server required.
+
+## Run on Linux or macOS
+
+Use Python 3.12 in the project directory.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --only-binary=:all: -r requirements.txt
+python -m pip install --only-binary=:all: --no-deps gt-all-minilm-l6-v2==0.1.0
+python app.py
+```
+
+The model wheel supplies files only. The app reads the tokenizer and SafeTensors weights directly. Pinning the version and checking both digests makes a changed download visible. On a slow network, retry the setup step. A port conflict means a previous copy may still be running.
+
+## Try these first
+
+* “How frequently must each branch arrange an industrial visit?” → PDF 19. The source calls for one per semester per branch.
+* “How do faculty mentor and senior student buddy group sizes differ after SIP?” → PDF 186. About 20 versus about 5 students.
+* “How much is the hostel security deposit in rupees?” → insufficient evidence.
+
+## How it works
+
+1. **build.py** extracts the [public AICTE 2022 curriculum](https://www.aicte.gov.in/sites/default/files/Updated-AICTE%20-%20UG%20CSE.pdf) with Poppler. Chunks are 82 words at most, stride 43, never crossing a page. The 1,016 passages and normalized 384-dimensional vectors are cached. Tiny, blank or title-only pages may yield no passage. To rebuild, install Poppler, download the linked edition and run `python build.py curriculum.pdf`. The file hash must match. This step is optional.
+2. **encoder.py** implements six bidirectional Transformer layers from [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) with NumPy and tanh GELU. The encoder uses about 22.7 million parameters, mean pooling and L2 normalization. It is an open-source encoder language model for extractive QA. It does not generate prose. Weight source [PyPI repackaging](https://pypi.org/project/gt-all-minilm-l6-v2/0.1.0/). Upstream model license [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+3. **engine.py** scores each passage by cosine similarity. Method B adds 0.42 times a BM25-style score normalized by query IDF. Exact tokens can rescue short terms. Reject if similarity is below 0.28, or if weighted term coverage is below 0.34 and similarity is below 0.65. These are development heuristics. A refusal does not prove that a rule is absent.
+4. Extend the top window to catch nearby semester headings and sentence endings. The UI highlights a sentence by token overlap only. Read the complete excerpt for exceptions. Tables are flattened. This version cannot synthesize distant passages.
+5. **app.py** serves only the interface and the local inference route on loopback. No analytics, question log or external UI libraries. The single-user demo has no identity or access management. Do not index confidential records on shared machines.
+
+## Reproduce
+
+In the activated environment, run `python -m unittest -v`, `python benchmark.py`, then `python score.py`. Each method runs in its own Python process with one warm-up. The tests and references live in questions.txt and are never loaded by the assistant. E, H and U mean easy, hard and absent. For answerable cases, the page must match and all semicolon-separated text checks must pass. Slashes separate alternatives. Check partial answers by reading the actual passages too. Preserve trailing spaces in the semester check. For U cases only refusal passes.
+
+**runs/Evaluation.csv** joins the full outputs. A = dense, B = hybrid. 1 means pass. Times cover retrieval through excerpt construction, excluding initialization and rendering. Memory is process RSS sampled after each query, not a transient peak. Unsupported is a conservative flag for any returned excerpt that fails the rubric. It can flag irrelevant passages that contain no invented facts. Report incorrect acceptance on U questions separately. The 25 AI-assisted development cases influenced excerpt boundaries and scoring checks. Use a blind second set before deployment.
+
+**runs/Universities.csv** lists the 25 pilot candidates. Change the weights in score.py and rerun to inspect ranking sensitivity. Public inputs in universities.csv come from the NIRF 2025 University table via [Know More India](https://knowmoreindia.com/colleges/rankings?category=university&source=nirf&year=2025). The candidate set includes private deemed universities and private state universities. No institution was contacted.
+
+## Credits and scope
+
+Harshith Punna · Hyderabad. ChatGPT/Codex assisted with implementation, test drafting, evaluation, research and demo materials. See the submission note for scope. The model, AICTE source text and NIRF data retain their respective owners’ rights. This independent prototype has no official connection to AICTE or the universities.
