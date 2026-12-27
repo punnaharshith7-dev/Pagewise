@@ -22,7 +22,7 @@ footer{margin:17px 2px;color:#50675c;font:14px/1.45 Arial}
 <p id="answer">Select a question above or type your own. Each result quotes the curriculum and links to the surrounding text.</p><button hidden id="more">Read full page ↓</button><p hidden id="context"></p>
 <div id="note">For campus-specific rules, check the regulations issued by your university.</div></article>
 <footer>Model curriculum only. Page numbers follow the PDF viewer. Table columns may appear as plain text.</footer></section>
-<aside><small>Source document</small><h2>Computer Science and Engineering</h2><p>AICTE model curriculum for the undergraduate degree, 2022 edition</p><hr><div class="row">PDF pages <strong>214</strong></div><div class="row">Passages <strong>1,016</strong></div><div class="row">Model <strong>MiniLM L6 v2</strong></div><hr><small>Privacy</small><p>Search runs on this computer. The app keeps no question history and sends no requests to cloud models.</p></aside></main>
+<aside><small>Source document</small><h2>Computer Science and Engineering</h2><p>AICTE model curriculum for the undergraduate degree, 2022 edition</p><hr><div class="row">PDF pages <strong>214</strong></div><div class="row">Passages <strong>1,016</strong></div><div class="row">Model <strong>MiniLM + Qwen 1.5B</strong></div><hr><small>Privacy</small><p>Search runs on this computer. The app keeps no question history and sends no requests to cloud models.</p></aside></main>
 <script>
 const $=id=>document.getElementById(id);
 const samples=[['Industrial visits','How frequently must each branch arrange an industrial visit?'],['Mentor groups','How do faculty mentor and senior student buddy group sizes differ after SIP?'],['Online credits','What is the proposed credit limit for Mode 4 online courses alone?'],['Hostel deposit','How much is the hostel security deposit in rupees?']];
@@ -30,9 +30,9 @@ for(const [label,q] of samples){const b=document.createElement('button');b.textC
 $('more').onclick=()=>{const open=$('context').hidden;$('context').hidden=!open;$('more').textContent=open?'Close page ↑':'Read full page ↓'};
 document.querySelector('form').onsubmit=async e=>{
 e.preventDefault();let q=$('q').value.trim();if(!q||$('ask').disabled)return;
-$('ask').disabled=true;$('q').readOnly=true;$('page').textContent='Searching locally…';$('meta').textContent='';$('more').hidden=$('context').hidden=true;$('answer').textContent='';$('note').textContent='';
+$('ask').disabled=true;$('q').readOnly=true;$('page').textContent='Searching and checking evidence locally…';$('meta').textContent='';$('more').hidden=$('context').hidden=true;$('answer').textContent='';$('note').textContent='';
 try{const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});if(!r.ok)throw Error();
-const a=await r.json();$('page').textContent=a.page?'PDF page '+a.page+'  /  Source excerpt':'No verified passage';$('meta').textContent=a.ms+' ms';
+const a=await r.json();$('page').textContent=a.page?'PDF page '+a.page+'  /  Source excerpt':'No verified passage';$('meta').textContent=a.ms+' ms · '+(a.mode||'extractive');
 $('answer').textContent=a.answer;
 if(a.page){
 const keys=new Set(q.toLowerCase().match(/[a-z]{4,}/g)||[]);
@@ -43,7 +43,7 @@ const best=scores.indexOf(Math.max(...scores));$('answer').replaceChildren();
 sentences.forEach((t,i)=>{const el=document.createElement(i===best&&t.length<400?'mark':'span');el.textContent=t+' ';$('answer').append(el)});
 }$('more').hidden=!a.page;
 $('note').textContent=a.page?'':'Try asking about a course or credit rule. For local fees and deadlines, consult the campus office.';
-if(a.page){const parts=a.context.split(a.answer);const mark=document.createElement('mark');mark.textContent=a.answer;$('context').replaceChildren(parts[0],mark,parts[1]||'');}
+if(a.page){const at=a.context.indexOf(a.answer);if(at<0){$('context').textContent=a.context;}else{const mark=document.createElement('mark');mark.textContent=a.answer;$('context').replaceChildren(a.context.slice(0,at),mark,a.context.slice(at+a.answer.length));}}
 }catch{$('page').textContent='Unavailable';$('answer').textContent='Check that the local Python server is running and try again.'}
 finally{$('ask').disabled=false;$('q').readOnly=false}};
 </script></html>
